@@ -7,6 +7,7 @@ const STATUS_LABEL = {
   PENDING: '결제 대기',
   PROCESSING: '결제 진행 중',
   CONFIRMED: '결제 완료',
+  CANCELLING: '환불 처리 중',
   CANCELLED: '취소됨',
 };
 
@@ -119,6 +120,12 @@ function MyReservationsPage() {
     } catch (err) {
       // 미리 본 사이 날짜가 바뀌어 수수료 구간이 달라질 수 있어, 실패하면 미리 보기를 닫고 다시 누르게 함
       setRefundPreview(null);
+      // 환불 결과를 모르면 서버가 환불 처리 중으로 두고 나중에 마무리함 -> 취소 버튼이 다시 보이지 않게 상태를 맞춤
+      if (err.response?.data?.code === 'REFUND_RESULT_UNKNOWN') {
+        setReservations((prev) =>
+          prev.map((r) => (r.reservationId === reservationId ? { ...r, status: 'CANCELLING' } : r))
+        );
+      }
       setActionMessage(err.response?.data?.message || '예매 취소에 실패했습니다.');
     } finally {
       setCancellingId(null);
